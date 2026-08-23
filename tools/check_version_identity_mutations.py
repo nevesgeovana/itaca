@@ -259,10 +259,10 @@ MUTANTS = {
     "compare the release floor with < instead of <=": _floor_strictly_less,
     "let a configuration error exit 0": _config_error_passes,
     "drop the devN counter check and keep only its shape": _drop_the_counter_check,
-    # The three below were added on 2026-07-28 after a seven-lens role review
-    # found the first two independently from three lenses. Both were the same
-    # shape and it is this suite's own theme: a check that quietly stops being
-    # performed while its name is still printed.
+    # The three below were added on 2026-07-28 after a review found the
+    # first two independently from three different angles. Both were the
+    # same shape and it is this suite's own theme: a check that quietly
+    # stops being performed while its name is still printed.
     "take the topologically nearest tag as the floor": _floor_is_the_nearest_tag,
     "let --base skip the counter check under the exact policy":
         _base_skips_the_counter,
