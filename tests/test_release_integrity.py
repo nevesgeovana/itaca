@@ -50,7 +50,7 @@ from conftest import child_env  # tests/ is on sys.path under pytest prepend mod
 from packaging.version import Version
 
 # MEASURED 539 s with --no-cov on 2026-07-30, against 0.7 to 3.9 s for
-# every module outside this one and test_push_gate.py. It builds real
+# every module outside this one and one other, since departed. It builds real
 # sdists and wheels and runs four mutation companions, each spawning a
 # checker per case per mutant. That cost is the point of those guards and
 # is not reducible here, so it moves to the tier that can afford it.

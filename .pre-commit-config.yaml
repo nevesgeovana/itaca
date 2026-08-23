@@ -38,11 +38,11 @@
 # ONLY THE SUITE HALF MOVED. `mypy` still runs on every commit, unchanged,
 # and a reviewer measured that `mypy-full` at pre-push is the byte-identical
 # command a second time. Scoping or de-duplicating mypy is registered as
-# ITC-20260730-2355, not done here. Measured here on
-# 2026-07-30: two modules were essentially all of it, `test_release_integrity`
-# at 539 s and `test_push_gate` at 108 s, against 0.7 to 3.9 s for every
-# other module. Both are process-level, spawning a checker or a hook per
-# case.
+# ITC-20260730-2355, not done here. Measured on 2026-07-30, when two modules
+# were essentially all of the cost: one at 539 s and one at 108 s, against
+# 0.7 to 3.9 s for every other module. Both were process-level, spawning a
+# checker per case and building real archives. Only the first of the two is
+# still in this repository.
 #
 # Keep the ruff rev below equal to the ruff pin in the pyproject [dev]
 # extra; the bump procedure is documented there.
@@ -77,10 +77,10 @@ repos:
       #
       # `or fast` readmits a test that a MODULE-level slow marker swept out.
       # The marker is applied to a file and cost is a property of a test:
-      # measured 2026-08-01, 57 of test_push_gate.py's 60 tests genuinely cost
-      # 0.25 to 1.7 s and three cost 0.17 s between them, one of which is the
-      # 0.01 s guard lane ITA-11 broke and committed because this gate could
-      # not see it. The four readmitted tests cost about 0.6 s together,
+      # measured 2026-08-01, one module marked slow held 57 tests genuinely
+      # costing 0.25 to 1.7 s and three costing 0.17 s between them, one of
+      # which was a 0.01 s guard a lane broke and committed because this gate
+      # could not see it. The readmitted tests cost about 0.6 s together,
       # measured as the sum of their own durations inside this tier; NOT
       # nothing, which is what this comment first claimed. `fast` moves a test
       # INTO this tier and never out of it, and the per-test budget in

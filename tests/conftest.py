@@ -18,12 +18,11 @@ from itaca.core.provenance import Provenance
 # passed. That turned CI red on all three legs of commit 48009bc.
 #
 # Every test that spawns a subprocess must pass an explicit environment,
-# and `tests/test_spawn_env.py` holds that invariant by running the
-# vendored `check_spawn_env.py` over `tests` and `itaca`. Two sites
-# existed when this was written; only one had been found by looking at
-# the failure. The guard that used to hold it lived in
-# tests/test_push_gate.py and judged a spawn by a window of lines around
-# it; kit 0.2.16 replaced it with one that judges the CALL.
+# and `tests/test_spawn_env.py` holds that invariant by running
+# `tools/check_spawn_env.py` over `tests` and `itaca`. Two sites existed
+# when this was written; only one had been found by looking at the
+# failure. The guard that used to hold it judged a spawn by a window of
+# lines around it, and it was replaced by one that judges the CALL.
 COVERAGE_SUBPROCESS_VARS = (
     "COV_CORE_SOURCE",
     "COV_CORE_CONFIG",
@@ -111,8 +110,8 @@ def draft_prov(prov: Provenance) -> Provenance:
 # slow, which moves it to the blocking pre-push tier, or make it faster.
 #
 # The budget is per test and covers setup plus call plus teardown, because
-# `test_push_gate.py` spent its 108 seconds almost entirely in SETUP and a
-# call-only budget would have read it as fast.
+# the module this was measured on spent its 108 seconds almost entirely in
+# SETUP and a call-only budget would have read it as fast.
 #
 # 3.0 s WITH THE CONDITION STATED, because the first version of this comment
 # gave the number without it. The slowest unmarked test measured 1.36 s on a
