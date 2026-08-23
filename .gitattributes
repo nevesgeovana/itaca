@@ -26,3 +26,9 @@
 # must live, and it is deliberately not a `.yml`: GitHub would run it and
 # the release-gate checker would scan it.
 .github/workflows/release.yml.template  text eol=lf
+# The release checkers under tools/ and their mutation companions. Each
+# companion applies its mutants by replacing exact source text of the
+# checker beside it, and refuses a mutant whose text it cannot find, so
+# the stored bytes are load-bearing rather than cosmetic. They carried
+# this pin under their previous location and keep it here.
+tools/**                             text eol=lf
