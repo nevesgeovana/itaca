@@ -12,7 +12,7 @@ venv/
 .ruff_cache/
 .hypothesis/
 .coverage
-# The hook tests spawn subprocesses, so a parallel coverage run drops
+# Tests spawn subprocesses, so a parallel coverage run drops
 # .coverage.<host>.<pid>.<n> files in the repository root.
 .coverage.*
 coverage.xml

@@ -1016,14 +1016,13 @@ def test_the_commit_tier_subset_is_actually_fast() -> None:
     # suite is under coverage when this test runs, and this is the one
     # test in the file that spawns pytest rather than a checker.
     # The argument list is built FIRST, and that used to be load-bearing
-    # rather than cosmetic: the retired
-    # `test_push_gate.py::test_no_spawn_site_bypasses_child_env` scanned a
-    # 14-line window from each spawn site and reported this call as
-    # bypassing the helper when the arguments were inlined, because
-    # `env=child_env()` fell outside the window. That pressure is gone at
-    # kit 0.2.16: `check_spawn_env.py` judges the CALL, so an `env=` a
-    # hundred lines from its own opening parenthesis is still on its own
-    # call. The shape is kept because it reads better, not because a guard
+    # rather than cosmetic: a retired guard scanned a 14-line window from
+    # each spawn site and reported this call as bypassing the helper when
+    # the arguments were inlined, because `env=child_env()` fell outside
+    # the window. That pressure is gone: `tools/check_spawn_env.py` judges
+    # the CALL, so an `env=` a hundred lines from its own opening
+    # parenthesis is still on its own call. The shape is kept because it
+    # reads better, not because a guard
     # requires it.
     selection = _commit_tier_selection()
     argv = [

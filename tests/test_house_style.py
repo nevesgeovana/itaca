@@ -242,8 +242,8 @@ SPELLING_EXEMPT = (
     # DD-54's own instance.
     "docs/DECISIONS.md",
     # THIS MODULE, which has to name the words it forbids. The same
-    # self-reference the dash note in `tests/test_kit_drift.py` records for
-    # the em dash it deliberately does not quote.
+    # self-reference a guard makes when it must name what it forbids, as
+    # the dash rule above does by building its characters from code points.
     "tests/test_house_style.py",
 )
 

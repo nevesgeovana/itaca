@@ -145,7 +145,7 @@ _UNREACHED_AT_LANE_CLOSE: frozenset[str] = frozenset(
         # is the carrier it now has. The offending words are NOT quoted
         # here, deliberately: that guard reads this file, so naming them
         # would redden the check this comment is about, which is the same
-        # self-reference `tests/test_kit_drift.py` records for the em dash.
+        # self-reference a guard makes when it must name what it forbids.
         "REQ-09",
         "REQ-93",
         "REQ-94",

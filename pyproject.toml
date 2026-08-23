@@ -268,10 +268,11 @@ markers = [
   # routes to a tier that BLOCKS, which is what makes it a routing decision.
   #
   # Measured 2026-07-30 on the tree that introduced this, with --no-cov:
-  # test_release_integrity.py 539 s and test_push_gate.py 108 s, against
-  # 0.7 to 3.9 s for every other module in the suite. Two modules were
-  # essentially the whole commit gate. Both are process-level: they spawn
-  # a hook or a checker per case and build real sdists and wheels.
+  # test_release_integrity.py at 539 s and one other module at 108 s,
+  # against 0.7 to 3.9 s for every other module in the suite. Those two
+  # were essentially the whole commit gate; only the first is still in
+  # this repository. Both were process-level: they spawn a checker per
+  # case and build real sdists and wheels.
   #
   # Do not mark a test slow to make a red commit green. The per-test
   # budget in tests/conftest.py is what keeps the subset fast, and
@@ -280,11 +281,11 @@ markers = [
   "slow: process-level; runs at pre-push and in CI, not at commit time",
   # `fast` UNDOES a module-level `slow` for one test, and it exists
   # because a blanket marker is applied to a FILE while cost is a property
-  # of a TEST. Measured 2026-08-01: `test_push_gate.py` marks all 60 of
-  # its tests slow, and 57 of them genuinely cost 0.25 to 1.7 s each, so
-  # the marker is right for the file and wrong for three of its members,
-  # including a 0.01 s static scan. `test_release_integrity.py` hides a
-  # 0.06 s byte-order-mark guard the same way.
+  # of a TEST. Measured 2026-08-01: one module marked all 60 of its tests
+  # slow, and 57 of them genuinely cost 0.25 to 1.7 s each, so the marker
+  # was right for the file and wrong for three of its members, including a
+  # 0.01 s static scan. `test_release_integrity.py` hides a 0.06 s
+  # byte-order-mark guard the same way, and that one is still here.
   #
   # The cost of that is not theoretical. Lane ITA-11 broke the 0.01 s
   # guard, committed, and learned it only from a reviewer, because the
