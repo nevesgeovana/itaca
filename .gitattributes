@@ -1,31 +1,13 @@
-# Vendored shared-process-kit copies. The tier-1 drift test
-# (tests/test_kit_drift.py) hashes each copy's body, so its bytes must be
-# stable across machines regardless of the platform or core.autocrlf.
-# Force LF on checkout so the stored file matches the pinned body hash and
-# git never rewrites the line endings under it.
-.claude/hooks/role_review_gate.py    text eol=lf
-.claude/hooks/write_attestation.py   text eol=lf
-.claude/agents/incident-analyst.md   text eol=lf
-.claude/kit/**                       text eol=lf
-# release_gate.yml is a vendored kit body too, but it must live where
-# GitHub can call it as a reusable workflow, so it falls outside the
-# .claude/kit/** rule above and needs its own line.
+# The reusable release gate. LF on checkout so the stored bytes are
+# identical on every platform, diffs stay clean, and a file GitHub reads
+# as a workflow does not depend on one machine's core.autocrlf.
 #
-# WHY, stated correctly, because the reason written here until 2026-07-30
-# was measurably false and a new entry was about to inherit it. It said a
-# CRLF checkout "breaks the pinned hash". It does not: tests/test_kit_drift
-# normalizes line endings before hashing (`_normalize`, on top of Python's
-# universal newlines), so a CRLF working copy still matches its pin. The
-# pin is worth having for what it does do, which is keep the stored bytes
-# identical on every platform, keep diffs clean, and keep a file GitHub
-# reads as a workflow from depending on one machine's core.autocrlf.
+# Stated correctly, because the reason written here until 2026-07-30 was
+# measurably false and a new entry nearly inherited it: a CRLF checkout
+# does not break anything that reads this file, since every reader
+# normalizes line endings. The pin is worth having for byte stability
+# across machines, which is a different and smaller claim.
 .github/workflows/release_gate.yml   text eol=lf
-# The publishing caller's TEMPLATE (kit release_caller.yml), a vendored
-# body pinned for the byte stability above. It lives beside the gate rather
-# than under .claude/kit because that is where the file it is copied to
-# must live, and it is deliberately not a `.yml`: GitHub would run it and
-# the release-gate checker would scan it.
-.github/workflows/release.yml.template  text eol=lf
 # The release checkers under tools/ and their mutation companions. Each
 # companion applies its mutants by replacing exact source text of the
 # checker beside it, and refuses a mutant whose text it cannot find, so

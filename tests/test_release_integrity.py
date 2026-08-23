@@ -17,13 +17,13 @@ the typing marker that never reaches an installed consumer. Each is
 pinned here by a test named for its finding id, because a check that
 lives only in a reviewer's document is only as durable as the reviewer.
 
-Two of the three are enforced by vendored kit checkers rather than by
-assertions written here, and that is deliberate: both libraries reported
-the same defect on the same day, so the RULE is kit material and only
-its APPLICATION is this repository's. What this file adds is the
-guarantee that the checkers actually run against this repository, and
-that they can still fail; a vendored guard nobody invokes is the exact
-shape of `ITACA-006` one level up.
+Two of the three are enforced by standalone checkers under `tools/`
+rather than by assertions written here, and that is deliberate: each is
+a rule about the shape of a published artifact, stated once as a
+program that can be run and made to fail. What this file adds is the
+guarantee that those checkers actually run against this repository, and
+that they can still fail; a guard nobody invokes is the exact shape of
+`ITACA-006` one level up.
 
 A fourth item joined them for the same reason rather than from the same
 review: `BRF-048`, the identifiers that must not travel to a user's
@@ -128,12 +128,12 @@ def _released_version() -> str | None:
     return tag if distance == 0 else None
 
 
-def test_the_vendored_release_checkers_are_present() -> None:
+def test_the_release_checkers_are_present() -> None:
     """A checker loaded by path fails loudly if it is missing.
 
     Without this a rename would silently remove the whole check while the
-    suite stayed green, which is the self-skipping evidence the kit exists
-    to replace.
+    suite stayed green, which is the self-skipping evidence this module
+    exists to refuse.
     """
     for checker in (
         _RELEASE_GATE_CHECK,
@@ -141,7 +141,7 @@ def test_the_vendored_release_checkers_are_present() -> None:
         _VERSION_IDENTITY_CHECK,
         _VERSION_IDENTITY_MUTATIONS,
     ):
-        assert checker.is_file(), f"vendored kit checker missing at {checker}"
+        assert checker.is_file(), f"release checker missing at {checker}"
 
 
 @pytest.mark.guardproof
@@ -161,34 +161,34 @@ def test_the_release_gate_checker_can_still_fail() -> None:
     run RED, not green.
 
     What the case pin actually catches is the loss of cases that are
-    redundant with respect to all 33 mutants, on one specific path: a
-    re-vendor where the body hash is updated mechanically and a shrunken
-    case list goes unnoticed. Both counts are already implied by the
-    body-sha256 pin in ``test_kit_drift.py``, which fails first on any byte
-    change, so these two literals are defense in depth for that path alone.
-    Exact rather than a floor, because a floor is strictly weaker against it
-    and no cheaper to maintain.
+    redundant with respect to all 33 mutants, and it matters more than it
+    used to: a body-sha256 pin over the checker failed first on any byte
+    change and these two literals sat behind it as defense in depth. That
+    pin is gone with the machinery that carried it, so these counts are
+    now the FIRST thing that notices a case list that quietly shrank.
+    Exact rather than a floor, because a floor is strictly weaker against
+    that and no cheaper to maintain.
 
     It prints ``NOT CHECKED: no release_gate.yml beside this file``, which
-    is correct and expected in a vendored copy: the gate lives under
-    ``.github/workflows`` and the companion under ``.claude/kit``, so rule
-    1 is exercised against fixtures here. The live file is covered by
+    is correct and expected: the gate lives under ``.github/workflows``
+    and the companion under ``tools/``, so rule 1 is exercised against
+    fixtures here. The live file is covered by
     ``test_itaca_006_no_ungated_publish_path_survives`` below.
     """
     done = _run(str(_RELEASE_GATE_MUTATIONS))
     assert done.returncode == 0, done.stdout + done.stderr
     assert "all 33 mutants denied" in done.stdout, (
         f"the release-gate mutation companion did not report 'all 33 mutants "
-        f"denied'. Two opposite remedies: if a re-vendor changed the count, "
-        f"move it here and in tests/test_kit_drift.py's manifest note "
-        f"together; if it did not, a mutant SURVIVED and the checker no "
-        f"longer refuses what it claims to. Output:\n{done.stdout}"
+        f"denied'. Two opposite remedies: if a mutant was deliberately "
+        f"retired, move the count here in the same commit; if it was not, a "
+        f"mutant SURVIVED and the checker no longer refuses what it claims "
+        f"to. Output:\n{done.stdout}"
     )
     assert "44 cases on real workflow files" in done.stdout, (
         f"the release-gate mutation companion did not report 44 cases. The "
         f"mutants can all be denied by a shrunken case list, so this count is "
-        f"what catches a re-vendor that quietly dropped cases. If the kit "
-        f"really changed it, move the pin; do not delete it. "
+        f"what catches a case quietly dropped. If a case was really "
+        f"retired, move the pin deliberately; do not delete it. "
         f"Output:\n{done.stdout}"
     )
 
@@ -213,8 +213,8 @@ def test_itaca_006_no_ungated_publish_path_survives() -> None:
     build, `twine check` and a tag-versus-version comparison, then
     publishing, with no pytest, no coverage, no ruff and no mypy, and
     nothing that reads CI's verdict for that SHA. The remedy is the
-    vendored reusable gate, and this test is what proves no second
-    publishing path was left beside it: a vendored gate with the old
+    reusable gate below, and this test is what proves no second
+    publishing path was left beside it: a gate adopted with the old
     workflow still present is a protection worth nothing while every hash
     and every drift test stays green.
     """
@@ -249,7 +249,7 @@ def test_the_release_gate_checker_had_something_to_check() -> None:
         assert found, (
             f"the release-gate checker's report no longer carries a "
             f"{label} count, so this guard can no longer tell a clean run "
-            f"from an empty scan. Re-read the vendored report format and "
+            f"from an empty scan. Re-read the checker's report format and "
             f"update the pattern. Output:\n{done.stdout}"
         )
         assert int(found.group(1)) >= 1, (
@@ -288,7 +288,7 @@ def test_the_release_gate_checker_had_something_to_check() -> None:
         assert scoped, (
             f"the release-gate checker's VERIFIED line carries no scope count "
             f"for rule {rule}, so this guard cannot tell a rule that examined "
-            f"something from one that examined nothing. Re-read the vendored "
+            f"something from one that examined nothing. Re-read the checker's "
             f"report format. Line was: {verified!r}"
         )
         assert int(scoped.group(1)) >= 1, (
@@ -769,9 +769,9 @@ def test_r3_ita_001_every_caller_grants_what_the_called_gate_needs() -> None:
     caller that does grant it, and the publish jobs it skipped were the
     ones that would have exercised this caller.
 
-    The rule generalizes past this repository and belongs in the shared
-    kit next to `check_release_gate.py`; what lives here is its
-    application, which is the half this repository owns.
+    The rule generalizes past this repository and would sit naturally
+    next to `check_release_gate.py`; what lives here is its application,
+    which is the half this repository owns.
 
     This assertion is a static check, and static checks are exactly what
     this finding shows to be insufficient on their own. It is the
@@ -888,9 +888,9 @@ class TestIncident0854Guards:
         green, plus control pairs proving each narrowing is caught by its
         own detector rather than by a neighbor.
 
-        The count moved from 28 to 30 with the kit 0.2.18 re-vendor (lane
-        ITA-15), whose COORD-17 change widened one DERIVED_METADATA pattern
-        so an `egg-info` directory is exempt at any depth. The number is
+        The count moved from 28 to 30 when one DERIVED_METADATA pattern was
+        widened so an `egg-info` directory is exempt at any depth rather
+        than at the archive root alone. The number is
         asserted rather than merely "some mutants" for the reason this file
         asserts every other accounting line: a companion that silently
         stopped building half its mutants would still exit 0.
@@ -1197,12 +1197,15 @@ class TestBuiltArtifactIdentity:
         """`.claude/` is pruned from the published artifact, and it is READ.
 
         Author decision 2026-07-30, taken when the release review measured
-        that the v0.2.0 sdist would carry the whole of `.claude/`: the agent
-        charters, the skills, the vendored shared-process kit and the
-        push-gate hooks. No count is written here, deliberately: the first
-        version of this docstring carried one, it was the RETIRED
-        container's count rather than this repository's, and a count in a
-        docstring goes stale on the next charter added.
+        that the v0.2.0 sdist would carry the whole of `.claude/`, which at
+        the time held this repository's development process machinery.
+
+        THE ASSERTION STAYS THOUGH THE DIRECTORY IS GONE, and that is the
+        deliberate half. It costs nothing, and it is what refuses re-entry:
+        an assistant working directory recreated locally cannot reach a
+        published archive. A guard removed because its subject is currently
+        absent is a guard removed on the day it becomes cheapest to remove
+        and hardest to miss.
 
         setuptools-scm supplies the file list from git, so
         every tracked file ships by default, which is right for `tests/`,
@@ -1263,16 +1266,15 @@ class TestBuiltArtifactIdentity:
     def test_guard_1_the_built_artifacts_carry_no_forbidden_identifier(
         self, artifacts: tuple[Path, Path]
     ) -> None:
-        """The ARTIFACT boundary of the kit guard, over this class's build.
+        """The ARTIFACT boundary of the checker, over this class's build.
 
         Runs beside `test_brf048_...` rather than replacing it, and the
-        duplication is deliberate for exactly one release: the kit body
-        was PROMOTED from `tests/identifiers.py`, so running both proves
-        the promotion did not change the verdict on a real artifact.
-        Retiring the local implementation is registered
-        (`ITC-20260729-1700`) and is the follow-up, because two
-        implementations of one rule that could disagree is the drift the
-        kit exists to stop.
+        duplication is deliberate: `tools/check_shipped_surface.py` was
+        derived from `tests/identifiers.py`, so running both proves the
+        two implementations of one rule still give the same verdict on a
+        real artifact. Two implementations that could disagree is a drift
+        risk, and this is what makes the disagreement visible rather than
+        theoretical.
         """
         wheel, _ = artifacts
         done = _run(

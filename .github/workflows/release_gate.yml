@@ -1,12 +1,4 @@
-# ITACA / pyflightstream shared process kit
-# kit-version: 0.2.14
-# artifact: release_gate.yml
-# body-sha256: 1081d686ccf6b89a4af612ebc9c4ea3202a52a27068c00459a82e07187751511
-# canonical-source: BUILT for the kit (0.2.6), REDESIGNED at 0.2.12 by lane HUB-8. One reusable workflow for the shared class ITACA-006 and PYFS-018 report identically: publish ran with no pytest, coverage, lint or types, and did not depend on the CI workflow at all. 0.2.6 fixed that by moving publish INSIDE this file, which is where PyPI Trusted Publishing cannot match it (ITC-20260730-0270, measured on itaca run 30546434533). 0.2.12 moves publish back to the CALLER and keeps the gate binding through `needs` and an artifact handoff instead of through co-location.
-# note: derived copy; canonical master at the coordination level. Do not hand-edit; the tier-1 drift test recomputes the body sha256 and fails on divergence. Changes are made in the kit and re-vendored.
-# 
-# END KIT PROVENANCE (body verbatim below)
-# The shared release gate, called by BOTH ci.yml and the publishing caller.
+# The release gate, called by BOTH ci.yml and the publishing caller.
 #
 # WHAT IT FIXES. In both libraries a `v*` tag push started release.yml, which
 # built, ran `twine check`, compared the tag against the declared version, and

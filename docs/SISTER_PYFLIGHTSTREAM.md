@@ -43,7 +43,6 @@ Each library may generate requirements for the other:
 
 ## Shared process
 
-Both repositories follow the same role-based review process (five
-reviewer charters in `.claude/agents/` and the `role-review` skill;
-DD-23) and equivalent documentation-currency discipline, with the
-author holding the non-delegable seats in both.
+Both repositories follow the same review discipline (DD-23) and
+equivalent documentation-currency rules, with the author holding the
+decisions that are not delegated in either.

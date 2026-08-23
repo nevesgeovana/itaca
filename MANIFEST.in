@@ -7,13 +7,15 @@
 # specification, the examples and the suite from PyPI without a git clone
 # (DD-38).
 #
-# It is the wrong default for `.claude/`. That directory is development
-# process machinery: agent charters, skills, the vendored shared-process kit
-# and the push-gate hooks. None of it is the library, none of it runs for a
-# user, and a hook body inside a published artifact invites someone to run it
-# outside the repository it was written for. Author decision 2026-07-30, after
-# the release review measured that the v0.2.0 sdist would have carried all of
-# it.
+# It is the wrong default for `.claude/`. That directory held development
+# process machinery, and it has since been removed from this repository
+# entirely. The prune STAYS anyway, and that is the whole point of keeping
+# it: it costs nothing, and it means an assistant working directory
+# recreated locally can never reach a published artifact. None of that is
+# the library, none of it runs for a user, and an executable body inside a
+# published artifact invites someone to run it outside the repository it
+# was written for. Author decision 2026-07-30, after the release review
+# measured that the v0.2.0 sdist would have carried all of it.
 #
 # `tests/test_release_integrity.py` asserts this over a REAL built sdist, so a
 # future change to the build cannot quietly put it back.
