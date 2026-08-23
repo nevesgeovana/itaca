@@ -26,11 +26,9 @@
 #
 # The `guardproof` split (2026-08-11, her answer to BRF-076) moved eleven
 # tests off the PUSH and into CI, which does NOT block a push. That is a
-# weaker claim and it is stated as one: what compensates is that a lane
-# closing its work runs `.claude/tools/closing_ci_check.py`, which refuses
-# to let the work be reported closed over a red, running or unknown CI.
-# That is an instruction with a mechanical ANSWER, not an enforcement that
-# a session ran it. See the pytest-full entry.
+# weaker claim and it is stated as one: what compensates is that CI runs
+# every one of them on three legs on every push, and nothing here makes a
+# red CI block a push. See the pytest-full entry.
 #
 # WHY. The hook below was named `pytest-fast` and ran `pytest -x -q
 # --no-cov` with `always_run`, which is the entire suite; the separate
@@ -147,16 +145,17 @@ repos:
       # NOTHING STOPPED BEING MANDATORY, which is the same sentence the
       # `slow` split earned and this one has to earn separately, because it
       # is a weaker claim: `slow` moves a test to a tier that BLOCKS, and
-      # this moves it to one that does not. What compensates is that a lane
-      # closing its work runs `.claude/tools/closing_ci_check.py`, which
-      # refuses to let the work be reported closed over a red, running or
-      # unknown CI (INC-20260811-1745-itaca). Stated at its real strength:
-      # that is an instruction whose ANSWER is mechanical, and NOT an
-      # enforcement that a session ran it. Nothing here makes a red CI block
-      # a push.
+      # this moves it to one that does not. What compensates is that CI runs
+      # every one of them on three legs on every push. Stated at its real
+      # strength: nothing here makes a red CI block a push.
+      #
+      # NOT WRAPPED, and `test_the_push_tier_runs_the_whole_suite_and_blocks`
+      # refuses a wrapper outright. A program in front of this entry decides
+      # whether the suite runs at all, and this is the only local gate that
+      # sees the slow tests and enforces the coverage floor.
       - id: pytest-full
         name: pytest (suite minus guard proofs, with coverage; blocks the push)
-        entry: python .claude/kit/prepush_receipt.py guard --label pytest-full -- pytest -m "not guardproof"
+        entry: pytest -m "not guardproof"
         language: system
         always_run: true
         pass_filenames: false

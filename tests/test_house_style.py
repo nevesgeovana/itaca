@@ -28,7 +28,6 @@ would take its verdict from build output and from one machine's
 absolute paths.
 """
 
-import hashlib
 import json
 import re
 import subprocess
@@ -40,7 +39,6 @@ import identifiers
 import pytest
 import yaml
 from conftest import child_env  # tests/ is on sys.path under pytest prepend mode
-from gate_locator import ledger_env  # one reader of the gate's ledger variable
 
 DASHES = {chr(0x2014): "em dash", chr(0x2013): "en dash"}
 TEXT_SUFFIXES = {
@@ -48,12 +46,12 @@ TEXT_SUFFIXES = {
     ".json",
     ".md",
     ".py",
-    # A vendored kit body whose path must NOT end in `.yml`, or GitHub would
-    # run it and the release-gate checker would scan it. Every other vendored
-    # body is already walked (the `.py` ones by suffix, `release_gate.yml` as
-    # `.yml`), and this one arrived exempt by accident rather than by
-    # decision. CLAUDE.md states the dash rule with "No exceptions", so the
-    # suffix is added here and the path is pinned in `_MUST_REACH` below.
+    # Added for a workflow template that deliberately did not end in `.yml`,
+    # so GitHub would not run it. It arrived exempt from this walk by
+    # accident rather than by decision, and CLAUDE.md states the dash rule
+    # with "No exceptions". The suffix STAYS whether or not a file carries
+    # it today: dropping it would narrow the walk, and a narrowed walk is
+    # the failure this module exists to refuse.
     ".template",
     ".tex",
     ".toml",
@@ -84,13 +82,14 @@ _MUST_REACH = (
     "tests/core/test_provenance_modes.py",
     "docs/DECISIONS.md",
     "examples/wt_campaign.py",
-    ".claude/skills/audit/SKILL.md",
-    ".claude/kit/check_release_gate.py",
-    # The one vendored kit body whose suffix is neither `.py` nor `.yml`.
-    # Pinned by path as well as by suffix because it reached this repository
-    # exempt from this walk, and a suffix set is one edit away from losing it
-    # again.
-    ".github/workflows/release.yml.template",
+    "RELEASING.md",
+    "tools/check_release_gate.py",
+    # The one tracked file whose suffix belongs to no other, so the suffix
+    # set cannot lose a whole class unnoticed. Pinned by path as well as by
+    # suffix for the reason the entry it replaces was: a file reached this
+    # walk exempt once already, and a suffix set is one edit away from
+    # dropping a class again.
+    "CITATION.cff",
     ".github/workflows/ci.yml",
     "CLAUDE.md",
     "README.md",
@@ -296,115 +295,6 @@ def test_no_british_spelling_in_a_repository_owned_file() -> None:
     )
 
 
-#: Clauses of the BRF-082 wording, which is shared VERBATIM with the sister
-#: repository. Fragments rather than the whole text: this asserts the rule is
-#: present and un-trimmed, and it is not a second copy of the paragraph.
-#:
-#: FRAGMENTS ALONE WERE NOT ENOUGH, measured in ITA-17 round one. A QA lens
-#: applied four material inversions that every fragment survived, because
-#: each is searched anywhere in the file: reversing "runs BEFORE the claim"
-#: to after, negating clause 2 to "need not go RED", deleting the CLI
-#: flag-precedence half of clause 3, and deleting the whole "Report the
-#: findings ALONGSIDE the implementation" paragraph. Two fragments were
-#: added for the last two, and `_ADVERSARIAL_BLOCK_SHA256` below is what
-#: closes the class rather than those two instances.
-_ADVERSARIAL_CLAUSES = (
-    "adversarial pass runs",
-    "BEFORE the claim",
-    "asserted PRESENT and UNIQUE",
-    "go RED when the code it covers is sabotaged",
-    "flags its case needs",
-    "real precedence",
-    "names ONLY properties this run evaluated",
-    "PRINTED as unreached",
-    "TRIED to break and could not",
-    "ALONGSIDE the implementation",
-)
-
-#: The whole shared block, hashed. NOT a second copy of the text: a hash
-#: cannot be read as the rule, so it creates no drift risk of its own, and
-#: it is exactly what a verbatim requirement needs. Any edit inside the
-#: block fails, which is the point: this text may only change at the
-#: coordination level and arrive here by brief.
-#:
-#: Recomputed by the same slice this test takes, on 2026-08-11.
-_ADVERSARIAL_BLOCK_SHA256 = (
-    "9635a970b85dc04d79734233c2a20007fdab5090f7c38a00918a22c2afc5ec02"
-)
-_ADVERSARIAL_START = "## The adversarial pass is a precondition, not a round"
-_ADVERSARIAL_END = "### Where this wording comes from"
-
-
-def test_the_adversarial_pass_rule_is_present_in_both_of_its_places() -> None:
-    """BRF-082 lives in two files, and the split is the point.
-
-    The author's decision of 2026-08-11 corrected this brief's own first
-    proposal, which put the rule in the `role-review` skill alone. A skill
-    loads WHEN IT IS INVOKED, which is exactly the load-time failure the
-    same morning had measured: a precondition that only exists once someone
-    remembers to invoke something is not a precondition. So `CLAUDE.md`,
-    which loads always, POINTS, and the skill carries the reasoning.
-
-    This asserts both halves, because either alone fails differently and
-    silently: the pointer without the wording sends a reader nowhere, and
-    the wording without the pointer is never read at the moment it applies.
-
-    ADDED BY THE RULE'S OWN FIRST APPLICATION. Lane ITA-17 ran the hostile
-    pass over its own diff before claiming the work done, and one of the
-    attacks it recorded was deleting this pointer from `CLAUDE.md`, which
-    no test noticed. This is that finding fixed rather than reported.
-
-    The clause list is fragments, not the paragraph. Restating the wording
-    here would create the second copy the brief exists to prevent, and the
-    fragments are what catches a clause quietly trimmed as boilerplate,
-    which is the failure mode the brief names.
-    """
-    charter = (_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-    skill = (_ROOT / ".claude" / "skills" / "role-review" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
-    assert "adversarial pass is a PRECONDITION" in charter, (
-        "CLAUDE.md carries no pointer to the adversarial-pass rule. That file "
-        "loads always and the skill does not, so without the pointer the rule "
-        "only exists once someone invokes role-review, which is the failure "
-        "the author's decision of 2026-08-11 corrected (BRF-082)."
-    )
-    assert "role-review/SKILL.md" in charter, (
-        "the CLAUDE.md pointer does not name the file carrying the wording, so "
-        "a reader who follows it arrives nowhere."
-    )
-    missing = [clause for clause in _ADVERSARIAL_CLAUSES if clause not in skill]
-    assert not missing, (
-        f"the role-review skill is missing {len(missing)} clause(s) of the "
-        f"BRF-082 wording: {missing}. The text is shared VERBATIM with the "
-        f"sister repository and every clause is a defect this project shipped, "
-        f"so none is boilerplate. If it must change, it changes at the "
-        f"coordination level and arrives here by brief."
-    )
-    # THE BLOCK ITSELF, hashed, which is what makes "verbatim" mechanical.
-    # The fragment list above catches a clause deleted wholesale; it does
-    # NOT catch a clause negated, reordered or half-removed, which a QA lens
-    # demonstrated four times over in ITA-17 round one.
-    normalized = skill.replace("\r\n", "\n").replace("\r", "\n")
-    assert _ADVERSARIAL_START in normalized and _ADVERSARIAL_END in normalized, (
-        f"the role-review skill no longer carries both markers bounding the "
-        f"shared block ({_ADVERSARIAL_START!r} .. {_ADVERSARIAL_END!r}), so "
-        f"the verbatim check below cannot run and would pass vacuously."
-    )
-    block = normalized[
-        normalized.index(_ADVERSARIAL_START) : normalized.index(_ADVERSARIAL_END)
-    ].strip()
-    digest = hashlib.sha256(block.encode("utf-8")).hexdigest()
-    assert digest == _ADVERSARIAL_BLOCK_SHA256, (
-        f"the shared BRF-082 block hashes to {digest}, not the pinned "
-        f"{_ADVERSARIAL_BLOCK_SHA256}. This text is VERBATIM across two "
-        f"repositories, so it may not be edited here at all, not even to "
-        f"improve it: two independently drafted versions of one rule diverge "
-        f"inside a month. Change it at the coordination level and re-adopt by "
-        f"brief, then move this pin in the same commit."
-    )
-
-
 # Every cross-reference in the SRS opens a brace on a labeled target.
 # The failure this catches is a substitution that wrote "\ref" into a
 # non-raw Python string: "\r" is a carriage return, so the command
@@ -433,255 +323,6 @@ def test_every_srs_label_is_reached_by_a_real_latex_command() -> None:
                 if not head.endswith(_REFERENCING_COMMANDS):
                     offenders.append(f"{path.name}:{lineno}: {line.strip()[:70]}")
     assert not offenders, f"label reached without a reference command: {offenders}"
-
-
-# Two accepted wordings, not one, because two authors write these charters.
-# itaca's own three say FORBIDDEN; the kit's incident-analyst master says
-# "may NEVER use it to mutate git state". Matching one exact sentence is what
-# forced a by-name exemption for the vendored charter even after the kit
-# shipped the rule, so the guard matches the RULE in either wording and the
-# exemption is gone.
-#
-# Each wording is paired with the SECTION HEADING it must appear under. A
-# reviewer measured the sentence alone as satisfiable by prose that negates
-# it: "you are not FORBIDDEN to run any command that mutates git state"
-# passed. Requiring the heading too does not make the check airtight, and
-# nothing short of reading the charter would, but it removes the two forms an
-# ordinary edit can produce: a negation, and a passing mention of the rule
-# in text that is about something else.
-_PROHIBITIONS = (
-    (
-        "## Bash is granted to observe, and never to mutate git state",
-        "You are FORBIDDEN to run any command that mutates git state.",
-    ),
-    (
-        "## You hold Bash, and you may NEVER use it to mutate git state",
-        "you may NEVER use it to mutate git state",
-    ),
-)
-# Words that turn the sentence into its opposite while leaving every pinned
-# token in place. Measured: "You are not FORBIDDEN to run any command that
-# mutates git state." passed a version of this guard that matched the
-# predicate alone, so the subject is now part of the pinned phrase AND the
-# text immediately before it is checked. Neither is airtight; together they
-# remove the forms an ordinary edit produces.
-_NEGATIONS = ("not", "never", "no longer", "untrue", "unless")
-# The Bash-holding seats today: the three PUSH lenses and the vendored
-# analyst. Asserted as a SET rather than a count, so a charter that stops
-# granting Bash fails with "the roster changed" instead of with the
-# anti-vacuity message, which is a different cause and was the advice the
-# sibling assertion gave.
-_BASH_HOLDERS = frozenset(
-    {
-        "architect-reviewer.md",
-        "incident-analyst.md",
-        "qa-engineer.md",
-        "vv-engineer.md",
-    }
-)
-
-
-def _charter_tools(text: str) -> list[str]:
-    """The frontmatter ``tools:`` list of an agent charter."""
-    for line in text.splitlines():
-        if line.startswith("tools:"):
-            return [item.strip() for item in line[len("tools:") :].split(",")]
-    return []
-
-
-def _charter_field(text: str, key: str) -> str | None:
-    """One scalar frontmatter field of an agent charter, or None."""
-    for line in text.split("---", 2)[1].splitlines():
-        if line.startswith(f"{key}:"):
-            return line[len(key) + 1 :].strip()
-    return None
-
-
-# The five GATED reviewer seats, named rather than globbed. A glob would
-# make this guard agree with whatever is on disk, which is the opposite of
-# pinning: deleting a charter would satisfy it.
-_GATED_REVIEWERS = (
-    "architect-reviewer",
-    "qa-engineer",
-    "vv-engineer",
-    "tech-writer",
-    "api-designer",
-)
-# Kit-derived, and therefore deliberately NOT pinned here. Its body is tied
-# byte for byte to the stamped of-record copy under `.claude/kit` by
-# `tests/test_kit_drift.py`, so adding frontmatter to it by hand would
-# redden that test. Its pin lands in the kit master and arrives by
-# re-vendor, which is the same rule that sent five other kit-body defects
-# upward rather than into a local edit.
-_KIT_DERIVED_CHARTER = "incident-analyst"
-
-
-def test_the_gated_reviewers_pin_their_model_and_effort() -> None:
-    """Author decision 11 (BRF-064, 2026-07-30), installed and falsifiable.
-
-    WHY THE PIN EXISTS: independence. Without it a reviewer inherits the
-    IMPLEMENTING session's model, so the review follows whatever the
-    session happened to be running, and a lane on a weaker model reviews
-    its own work with a weaker reviewer exactly when that matters most.
-
-    WHY IT IS A TEST: this repository holds that a rule with no guard is
-    documentation. The decision was taken and documented on 2026-07-30 and
-    was then described to a lane as already installed here when no charter
-    carried it (`ITC-20260730-2145`). A frontmatter key is deleted by
-    accident more easily than prose is, and nothing else would notice.
-
-    BOTH DIRECTIONS ARE PINNED, and the second is the load-bearing one:
-    `incident-analyst` is a kit-derived body whose runtime copy must
-    match its stamped of-record copy byte for byte, so its pin may only
-    ARRIVE BY RE-VENDOR and never by a local edit. This guard used to
-    say that by requiring the field to be ABSENT, which was right while
-    the kit master carried no pin. Kit 0.2.11 added `model: opus` and
-    `effort: low` to that master and itaca adopted it on 2026-08-01, so
-    the absence rule would now refuse the very thing it told the reader
-    to do.
-
-    The requirement it becomes is the same one, stated against the
-    source instead of against the value: the runtime charter carries the
-    pin AND the stamped of-record copy carries the identical pin. A hand
-    edit cannot satisfy both. Touch the runtime alone and
-    `test_the_runtime_agent_body_matches_the_of_record_copy` fails;
-    touch both and the of-record body hash stops matching the kit
-    manifest. So "by re-vendor, not by hand" is still what is enforced,
-    and it no longer depends on the master staying silent forever.
-
-    NOT PINNED HERE: the effort VALUE as a permanent choice. The author's
-    falsifiable safeguard is that if findings per review drop after the
-    effort pin, the RELEASE tier returns to `effort: high` by her decision.
-    That is a measurement against the counts already written into review
-    records, not a rule this file should freeze. If the value moves by her
-    decision, move it here too; the guard exists so the move is deliberate.
-    """
-    agents = _ROOT / ".claude" / "agents"
-    for name in _GATED_REVIEWERS:
-        path = agents / f"{name}.md"
-        assert path.is_file(), (
-            f"the gated reviewer charter {path} is missing, so the "
-            f"role-review skill cannot run that pass at all."
-        )
-        text = path.read_text(encoding="utf-8")
-        for key, want in (("model", "opus"), ("effort", "low")):
-            got = _charter_field(text, key)
-            assert got == want, (
-                f"{path.name} declares {key}: {got!r}, not {want!r}. Author "
-                f"decision 11 (BRF-064) pins the five gated reviewers so a "
-                f"review does not inherit the implementing session's model. "
-                f"If she moved the value, move it in this guard too."
-            )
-    kit_charter = (agents / f"{_KIT_DERIVED_CHARTER}.md").read_text(encoding="utf-8")
-    of_record = (_ROOT / ".claude" / "kit" / f"{_KIT_DERIVED_CHARTER}.md").read_text(
-        encoding="utf-8"
-    )
-    for key, want in (("model", "opus"), ("effort", "low")):
-        runtime_value = _charter_field(kit_charter, key)
-        assert runtime_value == want, (
-            f"{_KIT_DERIVED_CHARTER}.md declares {key}: {runtime_value!r}, not "
-            f"{want!r}. Kit 0.2.11 carries this pin in the master; if it is "
-            f"missing here the re-vendor was partial, and the fix is to "
-            f"re-vendor from the kit rather than to add the field by hand."
-        )
-        assert _charter_field(of_record, key) == want, (
-            f"the runtime {_KIT_DERIVED_CHARTER}.md declares {key}: "
-            f"{runtime_value!r} and the stamped of-record copy under "
-            f".claude/kit does not. That is a HAND EDIT to a kit-derived "
-            f"body: the pin must arrive by re-vendor, so that the of-record "
-            f"copy's hash still matches the kit manifest."
-        )
-
-
-def test_every_bash_holding_charter_carries_the_git_prohibition() -> None:
-    """Bind the capability to the restriction, instead of trusting prose.
-
-    ``INC-20260729-2355-itaca``. A reviewer agent holding ``Bash`` ran a git
-    restore while a lane carried uncommitted review fixes and silently reverted
-    two files of nine, losing three edits. The prohibition that answers it was
-    written into three charters by hand, and three reviewers independently
-    raised the same objection: this repository's incident rule says
-    documentation is not a guard, so a re-vendor, a reformat, or a new seat
-    granting ``Bash`` tomorrow drops the section with no signal. Measured at
-    the time: the prohibition was in three of the FOUR local charters holding
-    ``Bash``.
-
-    So the invariant is mechanical from here: hold ``Bash``, carry the
-    prohibition. A new reviewer seat inherits it by failing this test rather
-    than by someone remembering.
-
-    NO CHARTER IS EXEMPT ANY MORE, and the removal of the exemption is the
-    point. ``incident-analyst.md`` was exempted BY NAME while it was a
-    vendored kit body carrying ``Bash`` without the rule, since itaca cannot
-    hand-edit a hash-pinned copy. Kit 0.2.10 shipped the rule to that master,
-    adopted here, so the gap is closed at its source and
-    ``ITC-20260730-0180`` is done.
-
-    The exemption did not notice that, which is the lesson worth keeping: it
-    tested only that the exempt name was still a Bash-holding vendored
-    charter, never that the exemption was still NECESSARY, so it stayed green
-    through the very promotion its own failure message told the reader to
-    watch for. The kit writes the rule in different words from itaca's three
-    charters, so an exact-sentence match would have kept the exemption alive
-    on wording alone. Both wordings are accepted above, and a charter holding
-    ``Bash`` with neither now fails whoever owns it.
-    """
-    charters = sorted((_ROOT / ".claude" / "agents").glob("*.md"))
-    assert len(charters) >= 5, (
-        f"only {len(charters)} agent charters were found under "
-        f"{_ROOT / '.claude' / 'agents'}; a walk that finds nothing would "
-        f"otherwise report green."
-    )
-    holders: set[str] = set()
-    offenders: list[str] = []
-    negated: list[str] = []
-    for path in charters:
-        text = path.read_text(encoding="utf-8")
-        if "Bash" not in _charter_tools(text):
-            continue
-        holders.add(path.name)
-        carried = [
-            (head, rule)
-            for head, rule in _PROHIBITIONS
-            if head in text and rule in text
-        ]
-        if not carried:
-            offenders.append(path.name)
-            continue
-        # The pinned sentence is present. Is it still a prohibition? A
-        # negation word in the clause immediately before it inverts the
-        # meaning while every token this guard reads stays put.
-        for _, rule in carried:
-            head_text = text[: text.index(rule)]
-            clause = head_text.rsplit(".", 1)[-1].lower()
-            if any(word in clause.split() for word in _NEGATIONS):
-                negated.append(f"{path.name}: ...{clause.strip()[-40:]!r}")
-    assert not offenders, (
-        f"these charters grant Bash without carrying the git-mutation "
-        f"prohibition, under its own section heading, in any accepted "
-        f"wording: {offenders}. A lens that can execute can destroy "
-        f"uncommitted work, which is INC-20260729-2355-itaca. Add the section, "
-        f"or remove Bash from the charter. For a VENDORED charter the fix "
-        f"belongs to the kit and the copy may not be hand-edited: route it up "
-        f"and re-vendor (ITC-20260730-0180 is the precedent)."
-    )
-    assert not negated, (
-        f"a charter carries the prohibition sentence with a negation in the "
-        f"clause before it, so the pinned text is present and the rule is "
-        f"reversed: {negated}. This is the shape a phrase-matching guard "
-        f"cannot see and it is why the subject is part of the pinned phrase."
-    )
-    # The roster, so an empty or shrunken walk cannot green this. Asserted as
-    # a set and not a count, so removing Bash from a charter (which the
-    # message above offers as a fix) fails HERE with its own cause named
-    # instead of being reported as a broken frontmatter parse.
-    assert holders == set(_BASH_HOLDERS), (
-        f"the set of Bash-holding charters is {sorted(holders)}, where "
-        f"{sorted(_BASH_HOLDERS)} is recorded. If a seat gained or lost Bash "
-        f"deliberately, update _BASH_HOLDERS in the same commit. If this is "
-        f"empty or short, _charter_tools stopped parsing the frontmatter and "
-        f"the assertion above proves nothing."
-    )
 
 
 _SRS_VERSION_SITES = (
@@ -927,118 +568,6 @@ def test_every_document_naming_the_srs_version_names_the_same_one() -> None:
         f"documents that name it: {found}. Every normative SRS change "
         f"increments the version, and every one of these sites moves with it "
         f"(ITC-20260730-0165)."
-    )
-
-
-def test_one_ledger_variable_is_named_by_the_gate_and_by_the_locator_table() -> None:
-    """The gate, the vendored charter and CLAUDE.md name ONE variable.
-
-    Author decision LEDGER-ENVVAR made ``COORD_INCIDENT_LEDGER`` the single
-    name for every workspace sharing the incident ledger. Kit 0.2.8 carried it
-    into the push gate, together with the change that matters more: an ABSENT
-    ledger denies rather than reading as does-not-apply.
-
-    This test began life pinning a DIVERGENCE. itaca ran kit 0.2.6 while the
-    vendored charter had already moved to 0.2.10, so for a day the gate read
-    the old name and, worse, could FAIL OPEN: on a clone that configured
-    nothing, the incident half of the gate did not gate. Both are closed by
-    the 0.2.8 re-vendor (``ITC-20260730-0215``), so the assertion is now a
-    convergence: whatever literal the gate assigns to ``LEDGER_ENV`` is the
-    one variable the locator table declares, and no other.
-
-    Reading the literal OUT of the gate is the load-bearing part. Asserting a
-    name would pass in the state that actually misconfigures a clone, which is
-    the gate renamed and the table not, and a substring test over the row
-    passed for EITHER name while the row mentioned both. Falsified in three
-    directions: the gate renamed alone, the table renamed alone, and a second
-    variable name smuggled into the row.
-
-    The refusal itself is pinned by ``tests/test_push_gate.py``; this pins
-    that the documentation a reader configures from cannot drift from it.
-    """
-    charter = (_ROOT / ".claude" / "agents" / "incident-analyst.md").read_text(
-        encoding="utf-8"
-    )
-    claude_md = (_ROOT / "CLAUDE.md").read_text(encoding="utf-8")
-
-    # Read the gate's variable out of the gate rather than asserting a
-    # literal. Asserting a name would pass in the one state that actually
-    # misconfigures a clone: the gate renamed and the locator table not.
-    #
-    # Through `tests/gate_locator.py`, which tests/test_push_gate.py also
-    # uses. This module had its own unanchored regex and that one its own
-    # anchored one; they agreed until a kit body mentioned a retired name in
-    # an indented comment, at which point the unanchored reader would match
-    # the comment and this test's failure message would prescribe renaming
-    # the locator table to match it.
-    reads = ledger_env()
-    # Whatever the gate reads must be the variable CLAUDE.md's locator table
-    # declares, so the two cannot be renamed apart in either direction. The
-    # row is found by the guard file it names.
-    table_row = [
-        line
-        for line in claude_md.splitlines()
-        if line.lstrip().startswith("|") and "role_review_gate.py" in line
-    ]
-    assert len(table_row) == 1, (
-        f"expected exactly one locator-table row naming role_review_gate.py "
-        f"in CLAUDE.md, found {len(table_row)}. The table is where a reader "
-        f"configures the variable, so this test needs to find it "
-        f"(ITC-20260730-0215)."
-    )
-    # EXACT, not a substring of the row. A substring test passed for EITHER
-    # name while the row mentioned both, which is the state that misconfigures
-    # a clone: the gate renamed and the row not.
-    declared_names = re.findall(r"`([A-Z_]+_LEDGER)`", table_row[0])
-    assert declared_names == [reads], (
-        f"the push gate resolves {reads} and CLAUDE.md's locator-table row "
-        f"declares {declared_names}: {table_row[0].strip()!r}. The row must "
-        f"name exactly the one variable the gate reads, so the two cannot be "
-        f"renamed apart. If a later kit version renamed it again, the remedy "
-        f"is to re-vendor and move this row, the Incidents section, "
-        f".claude/skills/plan/SKILL.md, tests/test_kit_drift.py and "
-        f"tests/test_plan_validator.py together; tests/test_push_gate.py and "
-        f"this test read the name out of the gate and need no edit "
-        f"(ITC-20260730-0215)."
-    )
-    # And the vendored charter names the same one, so a future kit version that
-    # moved only one of the two is caught here rather than by a reader.
-    assert reads in charter, (
-        f"the push gate resolves {reads} and the vendored incident-analyst "
-        f"charter does not name it, so the analyst and the gate would read "
-        f"different variables. The charter is a kit body and may not be "
-        f"hand-edited: route the divergence up and re-vendor "
-        f"(ITC-20260730-0215 is the precedent)."
-    )
-    # THE UNSET SEMANTICS, not only the name. The name is what a reader
-    # exports; the Unset cell is what tells them whether they may skip it, and
-    # this is the one member of the family whose absence is a refusal. Pinning
-    # the name alone left the cell free to revert to "check does not apply,
-    # silently" with the suite green, which a reviewer measured: the row and
-    # the two prose statements would then have said opposite things and the
-    # reader who trusted the row would have believed the gate was optional.
-    cells = [cell.strip() for cell in table_row[0].strip().strip("|").split("|")]
-    assert len(cells) == 6, (
-        f"the locator-table row for the gate has {len(cells)} cells, expected "
-        f"six (Variable, Names, Unset, Set but invalid, Mechanism, Guard): "
-        f"{cells}. This test reads the third."
-    )
-    assert "DENIES" in cells[2], (
-        f"the locator table's Unset cell for {reads} reads {cells[2]!r}, which "
-        f"does not say the push gate DENIES. Since kit 0.2.8 an absent ledger "
-        f"is a refusal, not a skip, and the table is where a reader decides "
-        f"whether configuring it is optional. If the kit reverted to the "
-        f"fail-open branch, that is the finding, not this cell "
-        f"(ITC-20260730-0215)."
-    )
-    # And the prose must not contradict the cell. The sentence below was in
-    # this file's Incidents section while the row said the opposite.
-    assert "Unset never blocks" not in claude_md, (
-        "CLAUDE.md carries the sentence 'Unset never blocks a clone that "
-        "configured nothing', which is false of COORD_INCIDENT_LEDGER and is "
-        "exactly the sentence a reader would use to talk themselves out of the "
-        "denial the locator table states. Spell the three unset meanings out "
-        "per row instead of generalizing over the family."
     )
 
 

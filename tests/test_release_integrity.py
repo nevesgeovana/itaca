@@ -63,7 +63,6 @@ from packaging.version import Version
 pytestmark = pytest.mark.slow
 
 _ROOT = Path(__file__).resolve().parents[1]
-_KIT = _ROOT / ".claude" / "kit"
 _TOOLS = _ROOT / "tools"
 _WORKFLOWS = _ROOT / ".github" / "workflows"
 _RELEASE_GATE_CHECK = _TOOLS / "check_release_gate.py"
@@ -72,10 +71,7 @@ _VERSION_IDENTITY_CHECK = _TOOLS / "check_version_identity.py"
 _VERSION_IDENTITY_MUTATIONS = _TOOLS / "check_version_identity_mutations.py"
 _SHIPPED_SURFACE_CHECK = _TOOLS / "check_shipped_surface.py"
 _SHIPPED_SURFACE_MUTATIONS = _TOOLS / "check_shipped_surface_mutations.py"
-_PROBE_CLOSURE_CHECK = _KIT / "check_probe_closure.py"
-_PROBE_CLOSURE_MUTATIONS = _KIT / "check_probe_closure_mutations.py"
 _SHIPPED_SURFACE_CONFIG = _TOOLS / "shipped_surface.conf"
-_PROBE_CLOSURE_LEDGER = _ROOT / ".claude" / "probe_closure_CHK-1.ledger"
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -840,36 +836,32 @@ def test_r3_ita_001_every_caller_grants_what_the_called_gate_needs() -> None:
 
 
 class TestIncident0854Guards:
-    """The two kit 0.2.7 guards for `INC-20260729-0854-shared`, RUN here.
+    """The identifier boundary, RUN here rather than merely present.
 
-    The incident's own guard field says it stays open because two of its
-    three mechanisms "are not yet promoted to where they run without
-    someone choosing to run them". Vendoring them is not that promotion;
-    invoking them from tier 1 is. A checker sitting in `.claude/kit`
-    that nothing calls is the same shape as the defect it exists to
-    catch, one level up, which is the shape this repository already
-    names for `ITACA-006`.
+    The structural cause it answers is one line: a claim verified by
+    measuring a MENTION of the thing instead of the artifact that carries
+    it. A checker that nothing calls is the same shape as the defect it
+    exists to catch, one level up, which is the shape this repository
+    already names for `ITACA-006`, so the boundary is invoked from tier 1
+    over the versioned tree and over the built archives.
 
-    The third mechanism is this repository's own and was already done:
-    `tests/test_requirement_trace.py` stopped walking its own file.
+    WHAT USED TO BE HERE AND IS NOT. A second rule refused a checkpoint
+    that reported a probe closed without reproducing it against the tree
+    where the defect existed. Its evidence was a generated ledger of
+    probe results that has no home in a public repository, and a rule
+    whose data has left cannot be run: it is removed rather than left
+    pointing at a file that is not there, which would be the same
+    self-skipping evidence this class exists to replace.
     """
 
-    def test_the_vendored_incident_guards_are_present(self) -> None:
+    def test_the_identifier_guards_are_present(self) -> None:
         """A checker loaded by path fails loudly if it is missing."""
-        for checker in (
-            _SHIPPED_SURFACE_CHECK,
-            _SHIPPED_SURFACE_MUTATIONS,
-            _PROBE_CLOSURE_CHECK,
-            _PROBE_CLOSURE_MUTATIONS,
-        ):
-            assert checker.is_file(), f"vendored kit checker missing at {checker}"
+        for checker in (_SHIPPED_SURFACE_CHECK, _SHIPPED_SURFACE_MUTATIONS):
+            assert checker.is_file(), f"identifier checker missing at {checker}"
         assert _SHIPPED_SURFACE_CONFIG.is_file(), (
             f"the shipped-surface config is missing at {_SHIPPED_SURFACE_CONFIG}; "
             "the checker refuses an absent config rather than scanning with no "
             "exemptions and no floor, but the absence must fail here too."
-        )
-        assert _PROBE_CLOSURE_LEDGER.is_file(), (
-            f"the CHK-1 probe ledger is missing at {_PROBE_CLOSURE_LEDGER}"
         )
 
     @pytest.mark.fast  # 0.34 s, over the tree, needing no build
@@ -906,25 +898,6 @@ class TestIncident0854Guards:
         done = _run(str(_SHIPPED_SURFACE_MUTATIONS))
         assert done.returncode == 0, done.stdout + done.stderr
         assert "all 30 mutants denied" in done.stdout, done.stdout
-
-    def test_guard_3_every_closed_probe_reproduced_against_the_base(self) -> None:
-        """The probe-closure rule over CHK-1's own ledger.
-
-        A probe reporting a finding closed looks identical whether the
-        code changed or the probe was always inert. The one measurement
-        that separates them is running it against the tree where the
-        defect existed, and this refuses a checkpoint that skipped it.
-        """
-        done = _run(str(_PROBE_CLOSURE_CHECK), "--ledger", str(_PROBE_CLOSURE_LEDGER))
-        assert done.returncode == 0, done.stdout + done.stderr
-        assert "probe(s)" in done.stdout, done.stdout
-
-    @pytest.mark.guardproof
-    def test_guard_3_can_still_fail(self) -> None:
-        """The mutation companion proves the probe-closure rule still bites."""
-        done = _run(str(_PROBE_CLOSURE_MUTATIONS))
-        assert done.returncode == 0, done.stdout + done.stderr
-        assert "all 8 mutants denied" in done.stdout, done.stdout
 
 
 class TestBuiltArtifactIdentity:
