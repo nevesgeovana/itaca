@@ -77,7 +77,7 @@ jobs:
       python-version: ${{ matrix.python-version }}
       install: ${{ matrix.install }}
       version-command: python -c "import itaca.core.version as v; print(v.__version__)"
-      identity-checker: .claude/kit/check_version_identity.py
+      identity-checker: tools/check_version_identity.py
       # Resolved from PyPI on 2026-07-30 and kept identical to release.yml's.
       # FND-052: the build step used to run `pip install --upgrade pip build
       # twine`, so the tools that produced every published artifact were

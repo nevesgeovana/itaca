@@ -90,9 +90,9 @@ import pytest
 from conftest import child_env  # tests/ is on sys.path under pytest prepend mode
 
 _ROOT = Path(__file__).resolve().parents[1]
-_KIT = _ROOT / ".claude" / "kit"
-_SPAWN_CHECK = _KIT / "check_spawn_env.py"
-_SPAWN_MUTATIONS = _KIT / "check_spawn_env_mutations.py"
+_TOOLS = _ROOT / "tools"
+_SPAWN_CHECK = _TOOLS / "check_spawn_env.py"
+_SPAWN_MUTATIONS = _TOOLS / "check_spawn_env_mutations.py"
 
 #: The directories the guard covers. Both trees, so a spawn added to
 #: library code is judged by the same rule as one added to the suite.
