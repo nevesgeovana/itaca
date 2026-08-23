@@ -35,16 +35,14 @@
 # first execution of it, and it should be treated as a first, because it is
 # one.
 #
-# This file was COPIED from the kit's `release_caller.yml` at kit 0.2.14,
-# vendored beside it as `release.yml.template`, and then edited. That
-# template is hash-pinned by `tests/test_kit_drift.py`; this copy
-# deliberately is NOT, because it carries this repository's own gate
-# commands, and pinning it would freeze them inside a kit hash. What binds
-# this copy is `.claude/kit/check_release_gate.py`. When the template's pin
-# moves, DIFF the new template against this file and re-apply by hand;
-# never overwrite this file with it, which would silently discard the gates,
-# the smoke expression, the install lines and the `srs` job while leaving
-# all six checker rules satisfied.
+# NEVER OVERWRITE THIS FILE WHOLESALE, and the reason is what it carries
+# that a generic publishing caller does not: this repository's own gate
+# commands, its smoke expression, its install lines and its `srs` job.
+# Replacing it with any general-purpose version of the same topology
+# would discard all four and still leave every rule in
+# `tools/check_release_gate.py` satisfied, because those rules are about
+# the SHAPE of the release path and not about what the gates run. Apply
+# any structural change by diffing and re-applying by hand.
 #
 # WHAT REPLACES CO-LOCATION. ITACA-006's property is that no publish path
 # exists that does not depend on every gate. Moving publish out of the gate
@@ -61,7 +59,7 @@
 #
 # WHICH GUARD CARRIES WHICH, because an earlier version of this header
 # credited the checker with all of it and a reviewer measured otherwise.
-# `.claude/kit/check_release_gate.py` enforces mechanism 2 and 3, and the
+# `tools/check_release_gate.py` enforces mechanism 2 and 3, and the
 # GATE-CALL half of mechanism 1: its rule 2 enumerates gate calls and has no
 # concept of a repository-owned gating job, so deleting `srs` from
 # `publish`'s `needs` below leaves that checker at exit 0. The
