@@ -64,16 +64,17 @@ pytestmark = pytest.mark.slow
 
 _ROOT = Path(__file__).resolve().parents[1]
 _KIT = _ROOT / ".claude" / "kit"
+_TOOLS = _ROOT / "tools"
 _WORKFLOWS = _ROOT / ".github" / "workflows"
-_RELEASE_GATE_CHECK = _KIT / "check_release_gate.py"
-_RELEASE_GATE_MUTATIONS = _KIT / "check_release_gate_mutations.py"
-_VERSION_IDENTITY_CHECK = _KIT / "check_version_identity.py"
-_VERSION_IDENTITY_MUTATIONS = _KIT / "check_version_identity_mutations.py"
-_SHIPPED_SURFACE_CHECK = _KIT / "check_shipped_surface.py"
-_SHIPPED_SURFACE_MUTATIONS = _KIT / "check_shipped_surface_mutations.py"
+_RELEASE_GATE_CHECK = _TOOLS / "check_release_gate.py"
+_RELEASE_GATE_MUTATIONS = _TOOLS / "check_release_gate_mutations.py"
+_VERSION_IDENTITY_CHECK = _TOOLS / "check_version_identity.py"
+_VERSION_IDENTITY_MUTATIONS = _TOOLS / "check_version_identity_mutations.py"
+_SHIPPED_SURFACE_CHECK = _TOOLS / "check_shipped_surface.py"
+_SHIPPED_SURFACE_MUTATIONS = _TOOLS / "check_shipped_surface_mutations.py"
 _PROBE_CLOSURE_CHECK = _KIT / "check_probe_closure.py"
 _PROBE_CLOSURE_MUTATIONS = _KIT / "check_probe_closure_mutations.py"
-_SHIPPED_SURFACE_CONFIG = _ROOT / ".claude" / "shipped_surface.conf"
+_SHIPPED_SURFACE_CONFIG = _TOOLS / "shipped_surface.conf"
 _PROBE_CLOSURE_LEDGER = _ROOT / ".claude" / "probe_closure_CHK-1.ledger"
 
 
