@@ -1,12 +1,12 @@
 """Every subprocess spawn carries its own ``env=`` keyword, judged per CALL.
 
-WHAT THE VENDORED CHECKER PROVES, stated first because the obvious summary
+WHAT THE CHECKER PROVES, stated first because the obvious summary
 overstates it. It proves an ``env`` keyword is PRESENT on the call node. It
 does not prove the keyword's VALUE is a stripped environment: ``env=None``
 is inheritance, which is the ``COV_CORE_*`` failure mode itself, and is
 reported clean, and a ``**kwargs`` splat is reported UNVERIFIABLE and also
-exits 0. The checker's own docstring says so, and that boundary is right
-for an artifact two repositories share.
+exits 0. The checker's own docstring says so, and that boundary is where
+its claim honestly ends.
 ``test_every_spawn_in_the_suite_passes_the_stripping_helper`` below is what
 closes it here.
 
@@ -15,12 +15,10 @@ Usage example (TDD anchor)::
     done = _run(str(_SPAWN_CHECK), "tests", "itaca")
     assert done.returncode == 0, done.stdout + done.stderr
 
-WHY THIS MODULE REPLACES A TEST RATHER THAN JOINING IT. Until kit 0.2.16
-this repository answered the same question with
-``test_no_spawn_site_bypasses_child_env`` in ``tests/test_push_gate.py``,
-which searched a fixed window of fourteen lines after each
-``subprocess.run(``. ``ITC-20260802-0200`` is written about that guard, and
-lane ITA-11 round two met BOTH of its failure directions in one commit: a
+WHY THIS MODULE REPLACES A TEST RATHER THAN JOINING IT. This repository
+used to answer the same question with a guard that searched a fixed
+window of fourteen lines after each ``subprocess.run(``, and one review
+round met BOTH of its failure directions in one commit: a
 helper's ``env=child_env()`` sixteen lines below a DIFFERENT function's
 call excused two real offenders, and ``_ask``, which DID pass the
 environment seventeen lines after its own opening line because its argv
@@ -34,14 +32,14 @@ Retiring the window guard rather than keeping both is this repository's
 call, made here. The adoption brief asks only that the two not be left
 claiming the same coverage, because two guards that disagree teach a
 reader to trust neither. The retired one has both failure directions
-reachable; the vendored checker parses each module with ``ast`` and
+reachable; the checker parses each module with ``ast`` and
 requires an ``env`` keyword ON the ``Call`` node, so a neighbor's keyword
 is a different node and is invisible to it.
 
 WHAT WAS MEASURED WHEN THE CHECKER FIRST RAN HERE, before anything was
 edited::
 
-    python .claude/kit/check_spawn_env.py tests
+    python tools/check_spawn_env.py tests
     -> checked 79 module(s), 32 spawn call(s), 8 unguarded, 0 unverifiable
 
 All eight were ``git`` spawns. The retired guard reported none of them
@@ -49,7 +47,7 @@ because it only ever considered spawns of ``sys.executable``: the
 ``COV_CORE_*`` failure it was written for is a Python-child failure. The
 wider claim is the correct one, since a child that inherits the whole
 environment inherits whatever the runner injected, and ``git`` reads a
-large part of it. All eight were fixed in the commit that vendored the
+large part of it. All eight were fixed in the commit that adopted the
 checker, because a wired checker that is red wires nothing.
 
 THE ACCOUNTING IS WHAT THE RETIREMENT MUST NOT LOSE. The retired guard
@@ -66,10 +64,13 @@ number would be held up by the git spawns alone while the population the
 ``COV_CORE_*`` incident belongs to went to zero. ``_INTERPRETER_FLOOR``
 therefore stays a source-level count, in the value walk below.
 
-WHAT IS NOT REPLACED. ``test_a_child_process_does_not_start_coverage`` in
-``tests/test_push_gate.py`` stays where it is. It is the BEHAVIORAL half,
-asking a spawned child whether coverage started, and neither the window
-guard nor this checker answers that question.
+WHAT IS NOT REPLACED, AND IS NOW SIMPLY GONE, which is recorded rather
+than glossed. There used to be a BEHAVIORAL half, a test that spawned a
+child and asked it whether coverage had started. It lived in a module
+about a process hook and left with it. Neither the retired window guard
+nor this checker answers that question, so what stands today is a
+STRUCTURAL claim about every call site and not a demonstration that a
+child comes up clean.
 
 THE SCOPE IS BOTH TREES, ``tests`` and ``itaca``, and not a naming
 convention. The package spawns nothing today; walking it anyway is the
@@ -97,46 +98,58 @@ _SPAWN_MUTATIONS = _TOOLS / "check_spawn_env_mutations.py"
 #: The directories the guard covers. Both trees, so a spawn added to
 #: library code is judged by the same rule as one added to the suite.
 #:
-#: `.claude/` IS EXCLUDED, and the reason is stated because an unstated
-#: scope boundary is how a reader concludes the tree is clean. Measured on
-#: 2026-08-02, `python .claude/kit/check_spawn_env.py .claude` reports
-#: `checked 19 module(s), 21 spawn call(s), 20 unguarded, 0 unverifiable`.
-#: Every one of the twenty is inside a VENDORED KIT BODY, which this
-#: repository is forbidden to hand-edit: the drift pin in
-#: `tests/test_kit_drift.py` refuses it, so the fix is a kit promotion and
-#: not an edit here. Walking that tree would produce a permanent red no
-#: lane could clear, which is the shape that teaches a repository to switch
-#: a guard off. Routed rather than absorbed.
+#: `tools/` IS NOT WALKED, and the boundary is stated because an unstated
+#: scope boundary is how a reader concludes a tree is clean. Those files
+#: are checkers and mutation companions that spawn deliberately, as
+#: subprocesses of a subprocess, and they run under this suite rather than
+#: inside it: nothing they spawn inherits the pytest process's coverage
+#: variables, because the checkers themselves are already spawned through
+#: `_run` below with a stripped environment. The `COV_CORE_*` failure this
+#: guard exists for cannot reach them by that path.
 _WALKED = ("tests", "itaca")
 
 #: Floors on the checker's own accounting line, set well under the counts
-#: measured on 2026-08-02 by `check_spawn_env.py tests itaca`, which
-#: reported 147 modules and 33 spawn calls, so they catch a walk that
-#: collapsed rather than ordinary drift.
+#: measured by `python tools/check_spawn_env.py tests itaca`, so they catch
+#: a walk that COLLAPSED rather than ordinary drift.
 #:
-#: THESE REPLACE THE RETIRED GUARD'S FLOORS, they do not carry them over,
-#: and the difference matters in one direction. The retired floors were 20
-#: test MODULES and 10 spawns OF `sys.executable`; these are 100 modules
-#: over two trees and 20 spawns OF ANY KIND. The second is a WIDER
-#: population, so a collapse confined to interpreter spawns, which is the
-#: population the `COV_CORE_*` incident belongs to, would no longer be
-#: floored: the git spawns alone hold the number above 20.
+#: RE-MEASURED AND LOWERED, never deleted, and the distinction is the whole
+#: reason this note exists. Ten modules of process guards left the suite,
+#: and with them 21 of the 38 spawn calls that had been counted here: the
+#: measurement moved from 147 modules and 33 spawns to 139 modules and 17
+#: spawns. A floor above the new count would fail on the count alone,
+#: which is a red with no defect behind it and the fastest route to
+#: someone deleting the floor. So each is re-derived from the new
+#: measurement at about the same margin the old ones held, roughly sixty
+#: percent of what is there, and each stays.
+#:
+#: THESE REPLACE AN EVEN OLDER GUARD'S FLOORS, and the difference matters
+#: in one direction. That guard floored 20 test MODULES and 10 spawns OF
+#: `sys.executable`; these floor modules over two trees and spawns OF ANY
+#: KIND. The second is a WIDER population, so a collapse confined to
+#: interpreter spawns, which is the population the `COV_CORE_*` incident
+#: belongs to, would not be floored here: the git spawns alone would hold
+#: the number up.
 #:
 #: `_INTERPRETER_FLOOR` is therefore kept as a second floor, on the narrow
 #: population, counted from the source rather than from the checker, which
 #: does not distinguish an interpreter from any other program.
 _MODULE_FLOOR = 100
-_SPAWN_FLOOR = 20
+_SPAWN_FLOOR = 10
 
 #: A SEPARATE floor for the value walk below, which counts a different
 #: population: the calls it can resolve an `env=` value for, over the same
-#: two trees. The two numbers are equal today, 33 and 33, only because
+#: two trees. The two numbers are equal today, 17 and 17, only because
 #: `itaca/` holds no `subprocess` call at all, and one constant serving two
 #: populations stops meaning what its comment says the day they diverge.
 #: That is the defect `_INTERPRETER_FLOOR` was split out for, one reader
 #: over, and it is not repeated here.
-_VALUE_WALK_SPAWN_FLOOR = 20
-_INTERPRETER_FLOOR = 10
+#:
+#: `_INTERPRETER_FLOOR` is re-derived from 7 spawns of `sys.executable`,
+#: down from 17 before the process modules left, and it is the floor that
+#: had to move furthest. It is still the only one watching the narrow
+#: population the `COV_CORE_*` incident actually belongs to.
+_VALUE_WALK_SPAWN_FLOOR = 10
+_INTERPRETER_FLOOR = 4
 
 _COUNTS = re.compile(
     r"checked (\d+) module\(s\), (\d+) spawn call\(s\), "
@@ -154,24 +167,24 @@ def _run(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_the_vendored_spawn_checker_is_present() -> None:
+def test_the_spawn_checker_is_present() -> None:
     """A checker loaded by path fails loudly if it is missing.
 
     Without this a rename would remove the whole check while the suite
-    stayed green, which is the self-skipping evidence the kit exists to
-    replace.
+    stayed green, which is the self-skipping evidence this module exists
+    to refuse.
     """
     for checker in (_SPAWN_CHECK, _SPAWN_MUTATIONS):
-        assert checker.is_file(), f"vendored kit checker missing at {checker}"
+        assert checker.is_file(), f"spawn checker missing at {checker}"
 
 
 def test_the_spawn_checker_refuses_a_bad_invocation() -> None:
     """A CONFIG error exits 2 and is never reported as a clean tree.
 
-    The cheapest possible proof that the vendored copy RUNS at all. A copy
-    whose header was corrupted on vendoring parses as a SyntaxError, the
-    body hash is untouched because the marker splits header from body, and
-    `tests/test_kit_drift.py` stays green.
+    The cheapest possible proof that the checker RUNS at all, and the
+    only one of the three tests here that would catch a copy that no
+    longer parses: a file present but broken answers `is_file()` exactly
+    as a working one does.
     """
     done = _run(str(_SPAWN_CHECK))
     assert done.returncode == 2, (
@@ -233,7 +246,7 @@ def test_no_spawn_site_in_either_tree_bypasses_an_explicit_environment() -> None
 def _spawn_calls(*trees: str) -> list[tuple[Path, ast.Call]]:
     """Every ``subprocess`` spawn Call under ``trees``, with its module.
 
-    The same node set the vendored checker judges, over the same trees,
+    The same node set the checker judges, over the same trees,
     read here for the one question the checker deliberately does not
     answer: what the ``env`` keyword's VALUE is.
 
@@ -263,10 +276,13 @@ def _spawn_calls(*trees: str) -> list[tuple[Path, ast.Call]]:
     return found
 
 
-#: The two helpers that strip coverage measurement. `hook_env` builds on
-#: `child_env` and additionally clears every ledger-shaped variable, so it
-#: is a narrowing of the same guarantee rather than a second one.
-_HELPERS = frozenset({"child_env", "hook_env"})
+#: The helper that strips coverage measurement. There was a second name
+#: here, a narrowing of the same guarantee defined by a module that has
+#: since left, and it is removed rather than kept as a spare: a trusted
+#: name that nothing defines is a name the next author could define as
+#: anything, and this set decides which values this walk accepts without
+#: looking further.
+_HELPERS = frozenset({"child_env"})
 
 #: The TypeAlias a CONSUMING module declares for the `child_env` fixture,
 #: which is how a module in a subdirectory reaches the helper without
@@ -289,13 +305,13 @@ def _helper_names(path: Path) -> frozenset[str]:
     otherwise re-read and re-parse a module for every call in it, on a
     guard the commit tier pays for.
 
-    Three ways a spawn site legitimately reaches them, all of them present
-    in this suite, and a first version of this walk recognized only the
-    first and reported the other two as offenders:
+    Three ways a spawn site legitimately reaches them, and a first
+    version of this walk recognized only the first and reported the other
+    two as offenders:
 
     1. calling one directly, ``env=child_env()``;
-    2. binding one to a local first, ``env = hook_env(...)`` then
-       ``env=env``, which the push-gate helper does;
+    2. binding one to a local first, ``env = child_env(...)`` then
+       ``env=env``;
     3. taking the fixture as a parameter, ``env: EnvFactory``, then
        ``env=env(PYTHONPATH=...)``, which is what a module in a
        subdirectory must do.
@@ -309,7 +325,7 @@ def _helper_names(path: Path) -> frozenset[str]:
     two measured that on a synthetic module: `env=os.environ` and
     `env=None` were reported and the rebound local was not. Latent rather
     than live here, because the only assignments to `env` under `tests/`
-    today are the helper itself and one `hook_env(...)`.
+    today come from the helper itself.
     """
     names = set(_HELPERS)
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -353,7 +369,7 @@ def _is_the_helper(value: ast.expr, names: frozenset[str]) -> bool:
 def test_every_spawn_in_the_suite_passes_the_stripping_helper() -> None:
     """`env=` PRESENCE is not `env=child_env()`, and only one of them is safe.
 
-    The vendored checker requires an ``env`` keyword ON the call and stops
+    The checker requires an ``env`` keyword ON the call and stops
     there, which its own docstring states: it cannot see inside a dict it
     did not build. That is the right boundary for a shared artifact and it
     leaves one gap this repository can close on its own. ``env=os.environ``
@@ -397,7 +413,7 @@ def test_every_spawn_in_the_suite_passes_the_stripping_helper() -> None:
             ):
                 interpreter_spawns += 1
         if env is None:
-            continue  # the vendored checker owns that verdict, not this one
+            continue  # the checker owns that verdict, not this one
         if not _is_the_helper(env.value, _helper_names(path)):
             offenders.append(f"{path.relative_to(_ROOT).as_posix()}:{node.lineno}")
     assert len(calls) >= _VALUE_WALK_SPAWN_FLOOR, (
@@ -415,8 +431,8 @@ def test_every_spawn_in_the_suite_passes_the_stripping_helper() -> None:
         f"idiom moved and this walk no longer sees it."
     )
     assert not offenders, (
-        f"these spawn calls pass an env= whose value is not child_env() or "
-        f"hook_env(): {offenders}. The vendored checker accepts any env "
+        f"these spawn calls pass an env= whose value is not child_env(): "
+        f"{offenders}. The checker accepts any env "
         f"keyword, so env=os.environ satisfies it while inheriting "
         f"COV_CORE_* and aborting the run after every test has passed. Pass "
         f"the stripping helper, or add a new helper here and to this list "
@@ -433,34 +449,34 @@ def test_the_spawn_checker_can_still_fail() -> None:
     budget, so the marker is not a budget exemption and is not claimed as
     one. It carries `slow` because its cost is a mutation companion's
     cost: it spawns the checker once per case and once per case per
-    mutant, so it grows with the KIT's case list rather than with anything
-    this repository does, and the commit tier should not inherit that
-    growth silently. The same reasoning marks the round-cap and citation
-    companions.
+    mutant, so it grows with the case list, and the commit tier should
+    not inherit that growth silently.
 
     The marker moves WHERE it runs and never WHETHER: the pre-push tier
     and CI both run it and both block. The three tests above stay in the
-    commit tier, so a vendored copy that does not parse, and a real
-    offender, are both caught at the cheapest gate.
+    commit tier, so a copy that does not parse, and a real offender, are
+    both caught at the cheapest gate.
 
-    The counts are pinned for the reason the other companions' are: the
-    body-sha256 pin in `tests/test_kit_drift.py` fails first on any byte
-    change, so these literals are defense in depth for one specific path,
-    a re-vendor where the hash is updated mechanically and a shrunken case
-    list goes unnoticed.
+    THE COUNTS ARE PINNED and they matter more than they used to. Until
+    the process machinery left, a body-sha256 pin failed first on any
+    byte change to the checker and these literals were defense in depth
+    behind it. Nothing hashes the checker now, so this assertion is the
+    FIRST thing that notices a case list that quietly shrank, and a
+    shrunken case list is how every mutant is reported denied by a run
+    that stopped exercising the rule.
     """
     done = _run(str(_SPAWN_MUTATIONS))
     assert done.returncode == 0, done.stdout + done.stderr
     assert "all 6 mutants are denied" in done.stdout, (
         f"the spawn mutation companion did not report all 6 mutants denied. "
-        f"Two opposite remedies: if a re-vendor changed the count, move it "
-        f"here and in tests/test_kit_drift.py's manifest note together; if it "
-        f"did not, a mutant SURVIVED and the checker no longer refuses what "
-        f"it claims to. Output:\n{done.stdout}"
+        f"Two opposite remedies: if a mutant was deliberately retired, move "
+        f"the count here in the same commit; if it was not, a mutant "
+        f"SURVIVED and the checker no longer refuses what it claims to. "
+        f"Output:\n{done.stdout}"
     )
     assert "All 11 cases hold" in done.stdout, (
         f"the spawn mutation companion did not report 11 cases. The mutants "
         f"can be denied by a shrunken case list, so this count is what "
-        f"catches a re-vendor that quietly dropped cases. If the kit really "
-        f"changed it, move the pin; do not delete it. Output:\n{done.stdout}"
+        f"catches a case quietly dropped. If a case was really retired, "
+        f"move the pin deliberately; do not delete it. Output:\n{done.stdout}"
     )

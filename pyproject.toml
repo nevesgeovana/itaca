@@ -101,7 +101,7 @@ dev = [
     # deployed. That gap is why 96 percent line coverage sat beside four
     # confirmed uncertainty defects (BRF-059, gap C).
     "uncertainties>=3.2,<4.0",
-    # The vendored kit release-gate checker parses workflow YAML. Without
+    # The release-gate checker under tools/ parses workflow YAML. Without
     # PyYAML it exits 2 having verified NOTHING, rather than degrading to
     # a text scan, so a missing parser would read as an unarmed guard.
     "pyyaml>=6.0,<7.0",
@@ -169,24 +169,18 @@ target-version = "py311"
 # Markdown code blocks are ever collected as doctests, which nothing
 # in this repository does today.
 #
-# The vendored shared-process-kit copies under .claude/hooks and
-# .claude/kit are excluded: they are derived copies whose body is
-# drift-pinned by tests/test_kit_drift.py, so a lint or format fix here
-# would break the pinned hash and has no in-repo remedy. Their lint and
-# format standard is the kit master's responsibility; a finding against
-# one is fixed in the kit and re-vendored, never hand-edited here.
-#
-# `tools/` is excluded for a DIFFERENT and narrower reason, and it is not
-# a widening: those checkers were already outside the formatter's scope
-# before they were relocated here, so this preserves the scope rather
-# than shrinking it. Each checker has a mutation companion beside it that
-# applies its mutants by replacing EXACT SOURCE TEXT of the checker and
-# refuses a mutant whose text it could not find. Reformatting a checker
-# silently moves those anchors, and the guard evidence for the release
-# path is what would stop biting. Their behavior is covered instead by
-# tests/test_release_integrity.py and tests/test_spawn_env.py, which run
-# every one of them and read its accounting.
-extend-exclude = ["*.md", ".claude/hooks/**", ".claude/kit/**", "tools/**"]
+# `tools/` is excluded, and it is not a widening: those checkers were
+# already outside the formatter's scope under their previous location, so
+# this preserves the scope rather than shrinking it. The reason is now
+# theirs rather than a distributor's. Each checker has a mutation
+# companion beside it that applies its mutants by replacing EXACT SOURCE
+# TEXT of the checker and refuses a mutant whose text it could not find.
+# Reformatting a checker silently moves those anchors, and the guard
+# evidence for the release path is what would stop biting. What they DO
+# is covered by running them: tests/test_release_integrity.py and
+# tests/test_spawn_env.py invoke every one and read its accounting rather
+# than trusting its exit code.
+extend-exclude = ["*.md", "tools/**"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "TID", "RUF", "D"]
@@ -346,15 +340,12 @@ markers = [
   # WHAT STANDS BEHIND IT, because a marker with no blocking tier behind it
   # is an exemption and this repository already says so about `slow`. CI
   # runs a bare `pytest` on three legs, so every marked test runs there on
-  # every push and every pull request. And since this lane, a lane closing
-  # its work runs `.claude/tools/closing_ci_check.py`, which refuses to let
-  # the work be reported closed while CI is red, running or unknown
-  # (INC-20260811-1745-itaca). Stated at its real strength: that is an
-  # instruction whose ANSWER is mechanical, and NOT an enforcement that a
-  # session ran it; nothing makes a red CI block a push. That is what makes
-  # moving these
-  # tests to CI a routing decision rather than a hole, and it did not exist
-  # when the pre-push tier was last argued about.
+  # every push and every pull request, and
+  # tests/test_tooling_config.py::test_the_guardproof_marker_has_a_tier_behind_it
+  # is what keeps at least one of those legs unrestricted. Stated at its
+  # real strength and no higher: nothing makes a red CI block a push, so
+  # this routes these tests to a tier that runs them rather than to one
+  # that blocks on them.
   "guardproof: proves a guard's own machinery, not behavior; runs in CI, not at pre-push",
 ]
 

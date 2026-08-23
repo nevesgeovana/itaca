@@ -191,34 +191,20 @@ def test_pre_commit_declares_both_ruff_hooks_unnarrowed() -> None:
 # `slow` would buy seconds by moving the repository's own invariants off
 # the gate a developer actually feels, which is the trade this list exists
 # to refuse. Each pins something that is cheap to check and expensive to
-# discover late: the NumPy-only import policy, the vendored kit bodies, the
-# house style and identifier rules, the locator family's resolution, and
-# this file, which pins the tiers themselves.
+# discover late: the NumPy-only import policy, the house style and
+# identifier rules, what a public repository may not be carrying, and this
+# file, which pins the tiers themselves.
 _COMMIT_TIER_CONTRACT_MODULES = (
     "tests/test_import_policy.py",
-    "tests/test_kit_drift.py",
     "tests/test_house_style.py",
     "tests/test_public_repository_hygiene.py",
     "tests/test_tooling_config.py",
-    "tests/test_review_gate.py",
-    "tests/test_side_effect_guard.py",
-    # Added with kit 0.2.16. The spawn walk over `tests` and `itaca` costs
-    # 0.46 s, and this module is the REPLACEMENT for the retired window
-    # guard that used to be a declared commit-tier guard below. This row is
-    # what stops the replacement being marked slow later and quietly
-    # leaving the gate the retired one was promoted onto.
+    # The spawn walk over `tests` and `itaca` costs 0.46 s, and this
+    # module is the REPLACEMENT for a retired window guard that used to be
+    # a declared commit-tier guard below. This row is what stops the
+    # replacement being marked slow later and quietly leaving the gate the
+    # retired one was promoted onto.
     "tests/test_spawn_env.py",
-    # Added with kit 0.2.16, and the argument is the same one, which is why
-    # leaving it out was a round-one finding from three lenses at once.
-    # This module holds the ONLY application of the two-round cap to a real
-    # ledger, plus the hermetic locator pair, and it has no module-level
-    # `slow` today, so its place in the commit tier was an accident of
-    # absence rather than a declaration. Measured: five commit-tier tests,
-    # about 1.6 s wall including collection. The count is given rather than
-    # a per-test list, because a list of three figures for five members is
-    # a number in a unit the reader cannot infer, which is the defect this
-    # lane's own worst findings were.
-    "tests/test_review_rounds.py",
 )
 
 # The list above is MODULE granularity, and that is not enough. A module
@@ -262,16 +248,16 @@ _COMMIT_TIER_CONTRACT_MODULES = (
 # this repository's hygiene, so it fails the criterion above. Cheapness is
 # a precondition here, never the reason.
 _COMMIT_TIER_GUARD_TESTS = (
-    # `test_push_gate.py::test_no_spawn_site_bypasses_child_env` was the
-    # first entry here, at 0.01 s. It is RETIRED at kit 0.2.16 and its
-    # entry goes with it, because this list is exactly the set of tests
-    # carrying `@pytest.mark.fast` and the check below asserts that in both
-    # directions. Its replacement, `tests/test_spawn_env.py`, needs no
-    # marker: it has no module-level `slow`, so it is in the commit tier by
-    # default, and it is named in _COMMIT_TIER_CONTRACT_MODULES above so it
-    # cannot be moved off that tier without the move being deliberate.
-    # 0.06 s. The helper the retired guard was about.
-    "tests/test_push_gate.py::test_a_child_process_does_not_start_coverage",
+    # Two entries have left this list, and neither was dropped to make a
+    # red go away: both named tests in modules that no longer exist. The
+    # list is exactly the set of tests carrying `@pytest.mark.fast` and
+    # the check below asserts that in BOTH directions, so a stale row here
+    # is a red of its own rather than dead weight. The spawn-environment
+    # guard those two were about is now `tests/test_spawn_env.py`, which
+    # needs no marker: it has no module-level `slow`, so it is in the
+    # commit tier by default, and it is named in
+    # _COMMIT_TIER_CONTRACT_MODULES above so it cannot be moved off that
+    # tier without the move being deliberate.
     # 0.06 s. A byte order mark is written by one PowerShell round trip and
     # is invisible in a diff viewer; this repository has done it twice.
     "tests/test_release_integrity.py::test_no_tracked_file_carries_a_byte_order_mark",
@@ -905,15 +891,9 @@ def test_no_undeclared_test_uses_the_fast_marker() -> None:
 #: `slow` is the marker for cost, and it routes to a tier that still blocks.
 _GUARD_PROOF_TESTS = (
     # The mutation companions: each runs a checker's own mutants.
-    "tests/test_closing_ci_check.py::test_the_closing_check_can_still_fail",
-    "tests/test_execution_guard.py::test_the_execution_guard_can_still_fail",
-    "tests/test_plan_validator.py::test_the_plan_checker_can_still_fail",
-    "tests/test_push_gate.py::test_the_push_gate_can_still_fail",
     "tests/test_release_integrity.py::test_the_release_gate_checker_can_still_fail",
     "tests/test_release_integrity.py::test_the_version_identity_checker_can_still_fail",
     "tests/test_release_integrity.py::TestIncident0854Guards::test_guard_1_can_still_fail",
-    "tests/test_review_rounds.py::test_the_round_cap_checker_can_still_fail",
-    "tests/test_side_effect_guard.py::test_the_side_effect_guard_can_still_fail",
     "tests/test_spawn_env.py::test_the_spawn_checker_can_still_fail",
     # Not a mutation companion, and admitted on the same rule rather than an
     # exception to it: its subject is the TIER, which is machinery. It also

@@ -138,7 +138,7 @@ def _walk(suffixes: set[str] | None = None) -> list[tuple[str, Path]]:
 
     Asking git rather than the filesystem is what keeps the verdict off
     local state. A working-tree walk read `dist/`, `itaca.egg-info/` and
-    `.claude/settings.local.json`, so the result depended on what had
+    a machine-local settings file, so the result depended on what had
     been built and on one developer's absolute paths, and the artifact
     test in `test_release_integrity` writes two of those DURING the run.
     """
@@ -223,15 +223,15 @@ BRITISH_SPELLINGS = {
 #: Every exemption below is a file this repository may not, or must not,
 #: hand-edit for this reason.
 SPELLING_EXEMPT = (
-    # DERIVED COPIES. Their standard is the kit master's, and hand-editing
-    # one breaks its drift pin with no in-repo remedy, which is the same
-    # rule the ruff exclusion states. MEASURED on 2026-08-11: the kit ships
-    # `recognise`, `behaviour` and `neighbour` across nine vendored bodies,
-    # so this is not a hypothetical exemption. Routed to the coordination
-    # level rather than absorbed.
-    ".claude/kit/",
-    ".claude/hooks/",
-    ".claude/skills/version-control/",
+    # THREE EXEMPTIONS HAVE BEEN REMOVED rather than left standing, and the
+    # removal is the point: they covered derived copies this repository was
+    # forbidden to hand-edit, and those copies are gone. An exemption that
+    # outlives its reason is the shape this module's own charter guard was
+    # bitten by, which stayed green through the very promotion its failure
+    # message told the reader to watch for. The files that survived that
+    # scope now MEET the rule: the five British spellings they carried were
+    # corrected in the commit that made them this repository's own.
+    #
     # THE REQUIREMENT THAT FORBIDS THEM. REQ-87 enumerates the British
     # forms in order to reject them ("organize (not organise)"), so a guard
     # reading it finds every word it is looking for, by design.

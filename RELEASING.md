@@ -67,15 +67,17 @@ refused.
   archived unrecoverably.
 - `README.md` does not describe the release being cut as unreleased. It
   is the PyPI long description.
-- The role review has run and the release attestation is written. The
-  push gate refuses a version tag without one.
+- The release diff has been reviewed as a whole, not only commit by
+  commit. Nothing in this repository enforces that, and this line is the
+  whole of it.
 
 ## 2. Cutting it
 
 Tag and push in separate commands, and never with `--follow-tags`,
-`--tags`, `--all` or `--mirror`. The push gate denies those forms because
-it cannot resolve offline what they would send, and `--follow-tags` is how
-an unattested tag once reached a publish workflow.
+`--tags`, `--all` or `--mirror`. A bulk refspec sends whatever happens to
+be local rather than what you named, and `--follow-tags` is how a tag once
+reached the publish workflow before anyone had looked at what it pointed
+at.
 
     git tag -a vX.Y.Z -m "..."
     git push origin main

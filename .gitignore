@@ -49,25 +49,19 @@ examples/output/
 # Local-only material (never committed)
 _private/
 
-# Role-review push-gate attestation (local session state, never versioned)
-.claude/.role_review_attestation.json
-# Pre-push receipt (kit 0.2.15), beside the attestation and for the same
-# reason. NOT needed for the receipt's key, which excludes this path by
-# exact name; needed so the file does not enter the shipped-surface and
-# house-style walks, both of which read tracked plus untracked-not-ignored
-# paths and would otherwise scan a local state file.
-.claude/.prepush_receipt.json
-# Machine-local permission list, and a path list nobody else can use:
-# it also made the house-style walk's verdict depend on one
-# developer's global git ignore rather than on this repository.
-.claude/settings.local.json
-# Detached-gate run records (kit detached_gate.py 0.2.17), for the same
-# reason as the two above: local run state that the shipped-surface and
-# house-style walks would otherwise scan. Added when the body was vendored
-# rather than when it is first wired, because the directory appears the
-# first time anyone runs `start`, and an ignore added after the fact is one
-# a walk has already tripped over (ITC-20260811-2110).
-.claude/.detached_gate/
+# Assistant working directory. It held development process machinery that
+# has been removed from this repository; the whole directory is ignored
+# rather than four named files inside it, because what a tool writes there
+# is that tool's business and none of it is the library. The exclusion is
+# what stops a locally generated settings file, permission list or run
+# record from being committed, and it is deliberately BROADER than the
+# entries it replaces: those named four paths, and each one was added
+# after a walk had already tripped over the file it names.
+#
+# `MANIFEST.in` prunes the same path from the sdist and
+# tests/test_release_integrity.py asserts that over a real built archive,
+# so the refusal holds on both boundaries rather than on this one line.
+.claude/
 
 # Cygwin/MSYS crash dumps, machine junk
 *.stackdump

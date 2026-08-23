@@ -39,8 +39,8 @@ def child_env(**overrides: str | None) -> dict[str, str]:
     """The environment a spawned Python subprocess should run in.
 
     Strips coverage measurement. A key whose override is ``None`` is
-    removed, which is how the push gate tests drop the incident ledger
-    variable to stay hermetic.
+    removed, which is how a caller drops an ambient variable to keep a
+    child hermetic.
 
     Reached two ways, both pytest-native and neither needing ``tests``
     to be an importable package: modules beside this file import it
