@@ -91,7 +91,7 @@ _MUST_REACH = (
     # dropping a class again.
     "CITATION.cff",
     ".github/workflows/ci.yml",
-    "CLAUDE.md",
+    # CLAUDE.md removed 2026-08-25 with the file itself; see identifiers.py.
     "README.md",
     "pyproject.toml",
 )
@@ -347,10 +347,8 @@ _SRS_VERSION_SITES = (
             r"Authoritative specification of ITACA, document version (\d+\.\d+\.\d+)"
         ),
     ),
-    (
-        "CLAUDE.md",
-        re.compile(r"the authoritative specification \(document (\d+\.\d+\.\d+)"),
-    ),
+    # CLAUDE.md carried a fourth restatement of the SRS version and was
+    # untracked on 2026-08-25; the shipped documents below are the rest.
     ("docs/M1_EXECUTION_PLAN.md", re.compile(r"Authority: SRS (\d+\.\d+\.\d+)")),
     # The NEWEST revision-history row, which is not a live declaration but
     # must agree with them: a bump with NO revision entry is exactly the
@@ -368,7 +366,10 @@ _SRS_VERSION_SITES = (
 # here the sites are genuinely heterogeneous (three LaTeX shapes, three prose
 # shapes, one table row), so the list stays explicit and the count is pinned
 # instead.
-_SRS_VERSION_SITE_COUNT = 7
+# 7 until 2026-08-25, when CLAUDE.md was untracked and its restatement
+# of the SRS version left with it. Lowered deliberately and in the same
+# commit as the deletion, which is what this guard's refusal asks for.
+_SRS_VERSION_SITE_COUNT = 6
 
 # The DATE of the current revision, wherever it is declared. Separate
 # from the version sites above because the shapes differ and because the
@@ -400,12 +401,8 @@ _SRS_DATE_SITES = (
         "iso",
         "once",
     ),
-    (
-        "CLAUDE.md",
-        re.compile(r"\(document \d+\.\d+\.\d+,\s*\n\s*(\d{4}-\d\d-\d\d);"),
-        "iso",
-        "once",
-    ),
+    # CLAUDE.md carried the same revision date and was untracked on
+    # 2026-08-25 with the file itself; see identifiers.py for why.
     (
         "docs/srs/frontmatter/revision_history.tex",
         re.compile(r"\\midrule\s*\\midrule\s*\d+\.\d+\.\d+ & (\d{4}-\d\d-\d\d) &"),
@@ -419,7 +416,9 @@ _SRS_DATE_SITES = (
         "newest",
     ),
 )
-_SRS_DATE_SITE_COUNT = 5
+# 5 until 2026-08-25, for the same reason and in the same commit:
+# CLAUDE.md carried one of the revision dates and was untracked.
+_SRS_DATE_SITE_COUNT = 4
 
 
 def _as_iso(value: str, shape: str) -> str:

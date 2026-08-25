@@ -73,7 +73,12 @@ AUTHORSHIP_PATHS = frozenset(
         "CITATION.cff",
         "README.md",
         "CHANGELOG.md",
-        "CLAUDE.md",
+        # CLAUDE.md stood here until 2026-08-25, when the agent
+        # instruction file was untracked: it is the author's working
+        # method, not a product of this library, and it had been on a
+        # public remote since this repository was created. Every walk
+        # here asks git what belongs to the repository, so an untracked
+        # file is not reached and a sentinel naming it fails.
         "pyproject.toml",
     }
 )
